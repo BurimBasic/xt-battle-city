@@ -1,7 +1,20 @@
 name: DOS 8086 CGA prototype and map tests
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**/*.md']
   pull_request:
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+    inputs:
+      upload_candidate:
+        description: 'Upload temporary DOS build and source snapshot for explicit review'
+        type: boolean
+        default: false
+        required: false
+concurrency:
+  group: xt-battle-city-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -25,6 +38,7 @@ jobs:
           test "$(wc -c < build/XTINFO.COM)" -lt 16384
           test "$(wc -c < build/TANKS.COM)" -lt 57344
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_candidate }}
         with:
           name: dos-cga-tanks-prototype-and-diagnostic
           path: |
@@ -32,7 +46,9 @@ jobs:
             build/TANKS-TRACE.COM
             build/TANKS-PERF.COM
             build/XTINFO.COM
+          retention-days: 3
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_candidate }}
         with:
           name: xt-battle-city-source-snapshot
           path: |
@@ -44,4 +60,4 @@ jobs:
             Makefile
             README.md
             CHANGELOG.md
-          retention-days: 7
+          retention-days: 3
